@@ -1,0 +1,223 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{caption}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+
+% Restricción obligatoria de la plantilla: sin división silábica al final de línea
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+
+\begin{document}
+
+% =====================================================================
+% ENCABEZADO BILINGÜE Y ADSCRIPCIÓN INSTITUCIONAL
+% =====================================================================
+\begin{center}
+    {\Large \textbf{Navegación Autónoma Bidimensional Mediante Campos Potenciales Artificiales y Descenso del Gradiente}} \\[0.25cm]
+    {\large \textit{Two-Dimensional Autonomous Navigation Using Artificial Potential Fields and Gradient Descent}} \\[0.5cm]
+    
+    \textbf{[Nombre Completo Integrante 1]$^{1,*}$, Carlos Mario Muñoz Díaz$^{1}$, [Nombre Completo Integrante 3]$^{1}$} \\[0.25cm]
+    
+    {\small $^{1}$Ingeniería en Tecnologías de la Información e Innovación Digital, Universidad Politécnica de Chiapas, \\
+    Carretera Tuxtla Gutiérrez-Portillo Zaragoza KM. 21-500, Col. Las Brisas C.P. 29150 Suchiapa, Chiapas, México. \\
+    $^{*}$Autor de correspondencia: \texttt{[correo\_lider]@ids.upchiapas.edu.mx}}
+\end{center}
+
+\vspace{0.3cm}
+\hrule
+\vspace{0.3cm}
+
+% =====================================================================
+% RESUMEN Y ABSTRACT (EN TIEMPO PASADO SIMPLE)
+% =====================================================================
+\noindent \textbf{RESUMEN:} Se desarrolló un simulador numérico en \textit{Python} para resolver un problema de navegación autónoma bidimensional mediante la técnica de campos potenciales artificiales. Se construyó una superficie continua combinando un pozo parabólico de atracción hacia la meta con dos campanas gaussianas de repulsión para representar obstáculos sin indeterminaciones. Se implementaron desde cero las aproximaciones de derivadas parciales por diferencias finitas centradas, el cálculo del vector gradiente, la evaluación de derivadas direccionales y el algoritmo iterativo de descenso del gradiente. Los resultados computacionales se validaron contra cálculos analíticos resueltos manualmente y mediante verificación simbólica en \textit{SymPy}, obteniéndose un error relativo inferior al $0.000001\%$ con un paso numérico $h = 10^{-5}$. Se comprobó que el agente autónomo convergió hacia el mínimo global evadiendo los obstáculos de forma suave y estable.
+
+\vspace{0.2cm}
+\noindent \textbf{Palabras clave:} Derivada direccional, diferencias finitas centradas, optimización numérica, robótica móvil, simulación computacional.
+
+\vspace{0.35cm}
+
+\noindent \textbf{ABSTRACT:} A numerical simulator in \textit{Python} was developed to solve a two-dimensional autonomous navigation problem using the artificial potential fields technique. A continuous surface was constructed by combining a parabolic attraction well toward the goal with two Gaussian repulsion bells to represent obstacles without indeterminacies. Centered finite difference approximations for partial derivatives, gradient vector computation, directional derivative evaluation, and the iterative gradient descent algorithm were implemented from scratch. Computational results were validated against manually solved analytical calculations and symbolic verification in \textit{SymPy}, achieving a relative error below $0.000001\%$ with a numerical step size of $h = 10^{-5}$. It was confirmed that the autonomous agent converged toward the global minimum while smoothly and stably avoiding obstacles.
+
+\vspace{0.2cm}
+\noindent \textbf{Keywords:} Directional derivative, centered finite differences, numerical optimization, mobile robotics, computational simulation.
+
+\vspace{0.3cm}
+\hrule
+\vspace{0.4cm}
+
+% =====================================================================
+% 1. INTRODUCCIÓN
+% =====================================================================
+\section{Introducción}
+La planificación de trayectorias libres de colisiones constituye uno de los problemas fundamentales en la robótica móvil y los sistemas autónomos [1]. Entre los diversos enfoques propuestos en la literatura, el método de campos potenciales artificiales destaca por su elegancia matemática y bajo costo computacional al modelar el entorno de trabajo mediante funciones escalares diferenciables [2]. En este paradigma, el vehículo o agente puntual se desplaza bajo la influencia de un campo de fuerzas virtuales donde el objetivo ejerce una atracción global y los obstáculos generan zonas de repulsión local.
+
+El presente trabajo aborda la implementación y validación matemática de un sistema de navegación bidimensional basado en el cálculo multivariable. A diferencia de las implementaciones que dependen de cajas negras de optimización, se desarrolló una arquitectura modular de \textit{software} en \textit{Python} que calcula numéricamente las derivadas parciales, el vector gradiente y las derivadas direccionales en tiempo de ejecución, contrastando su precisión frente a la solución analítica exacta.
+
+% =====================================================================
+% 2. MARCO TEÓRICO
+% =====================================================================
+\section{Marco Teórico}
+
+\subsection{Derivadas Parciales y Vector Gradiente}
+Sea $U: \mathbb{R}^2 \to \mathbb{R}$ una función escalar diferenciable que representa la energía potencial en cada coordenada $(x,y)$ del plano. Las derivadas parciales $\frac{\partial U}{\partial x}$ y $\frac{\partial U}{\partial y}$ miden la razón de cambio instantánea del potencial respecto a cada eje coordenado manteniendo la otra variable constante [3]. Estas componentes conforman el vector gradiente, definido como:
+\begin{equation}
+\nabla U(x,y) = \left( \frac{\partial U}{\partial x}(x,y), \; \frac{\partial U}{\partial y}(x,y) \right)
+\end{equation}
+Geométricamente, $\nabla U(x,y)$ es ortogonal a las curvas de nivel de la superficie y apunta en la dirección de máximo crecimiento de la función. Por consiguiente, el vector opuesto $-\nabla U(x,y)$ indica la dirección de máximo descenso, principio sobre el cual opera el método iterativo de descenso del gradiente:
+\begin{equation}
+P_{k+1} = P_k - \alpha \nabla U(P_k)
+\end{equation}
+donde $P_k = (x_k, y_k)$ es la posición del agente en la iteración $k$ y $\alpha > 0$ representa la tasa de aprendizaje o longitud de paso [3].
+
+\subsection{Derivada Direccional}
+Para evaluar la tasa de cambio del potencial cuando el agente explora una dirección arbitraria definida por un vector no nulo $\mathbf{v} \in \mathbb{R}^2$, se normaliza dicho vector para obtener su dirección unitaria $\mathbf{u} = \frac{\mathbf{v}}{\|\mathbf{v}\|}$ con $\|\mathbf{u}\| = 1$. La derivada direccional de $U$ en la dirección de $\mathbf{u}$ se calcula mediante el producto punto [3]:
+\begin{equation}
+D_{\mathbf{u}}U(x,y) = \nabla U(x,y) \cdot \mathbf{u}
+\end{equation}
+De las propiedades del producto escalar se desprende el teorema de acotamiento $-\|\nabla U(x,y)\| \leq D_{\mathbf{u}}U(x,y) \leq \|\nabla U(x,y)\|$, garantizando que ninguna dirección supere la magnitud de cambio del gradiente.
+
+\subsection{Aproximación por Diferencias Finitas Centradas}
+Cuando no se dispone de una expresión simbólica cerrada, las derivadas parciales pueden aproximarse numéricamente mediante el esquema de diferencias finitas centradas con un tamaño de paso $h > 0$ [4]:
+\begin{equation}
+\frac{\partial U}{\partial x}(x,y) \approx \frac{U(x+h, y) - U(x-h, y)}{2h}, \qquad \frac{\partial U}{\partial y}(x,y) \approx \frac{U(x, y+h) - U(x, y-h)}{2h}
+\end{equation}
+Este método ofrece un error de truncamiento de orden $\mathcal{O}(h^2)$, logrando una alta precisión sin recurrir a librerías externas de diferenciación automática [4].
+
+% =====================================================================
+% 3. METODOLOGÍA Y DESARROLLO ANALÍTICO
+% =====================================================================
+\section{Metodología y Desarrollo Analítico}
+
+\subsection{Modelo Matemático del Campo Potencial}
+Para evitar singularidades del tipo $1/r$ en la vecindad de los obstáculos, se formuló la superficie potencial $U(x,y)$ como la suma de un pozo parabólico de atracción y $m=2$ campanas gaussianas de repulsión:
+\begin{equation}
+U(x,y) = \frac{1}{2}k_a\left[(x - x_g)^2 + (y - y_g)^2\right] + \sum_{i=1}^{2} A_i \exp\left(-\frac{(x - x_{o,i})^2 + (y - y_{o,i})^2}{2\sigma_i^2}\right)
+\end{equation}
+Sustituyendo los parámetros oficiales del escenario base: punto de arranque $P_0 = (0, 0)$, meta $(x_g, y_g) = (5, 5)$ con $k_a = 1$, Obstáculo 1 en $(2, 2.6)$ con $A_1 = 4, \sigma_1 = 0.8$ ($2\sigma_1^2 = 1.28$), y Obstáculo 2 en $(3.4, 1.8)$ con $A_2 = 3.5, \sigma_2 = 0.7$ ($2\sigma_2^2 = 0.98$), la función explícita queda definida por:
+\begin{equation}
+U(x,y) = \frac{1}{2}\left[(x - 5)^2 + (y - 5)^2\right] + 4 \exp\left(-\frac{(x - 2)^2 + (y - 2.6)^2}{1.28}\right) + 3.5 \exp\left(-\frac{(x - 3.4)^2 + (y - 1.8)^2}{0.98}\right)
+\end{equation}
+
+\subsection{Obtención Analítica del Gradiente y Evaluación en $P_0$}
+Aplicando la regla de la cadena sobre la ecuación anterior, las derivadas parciales analíticas exactas son:
+\begin{align*}
+\frac{\partial U}{\partial x} &= (x - 5) - 6.25(x - 2)\exp\left(-\frac{(x - 2)^2 + (y - 2.6)^2}{1.28}\right) - \frac{50}{7}(x - 3.4)\exp\left(-\frac{(x - 3.4)^2 + (y - 1.8)^2}{0.98}\right) \\
+\frac{\partial U}{\partial y} &= (y - 5) - 6.25(y - 2.6)\exp\left(-\frac{(x - 2)^2 + (y - 2.6)^2}{1.28}\right) - \frac{50}{7}(y - 1.8)\exp\left(-\frac{(x - 3.4)^2 + (y - 1.8)^2}{0.98}\right)
+\end{align*}
+Al evaluar en el punto inicial $P_0 = (0, 0)$, los términos exponenciales adquieren los valores $e^{-8.40625} \approx 2.2347 \times 10^{-4}$ y $e^{-15.102041} \approx 2.7623 \times 10^{-7}$, obteniéndose:
+\begin{align*}
+\frac{\partial U}{\partial x}(0,0) &= -5 - 6.25(-2)(2.2347 \times 10^{-4}) - \frac{50}{7}(-3.4)(2.7623 \times 10^{-7}) = -4.997200 \\
+\frac{\partial U}{\partial y}(0,0) &= -5 - 6.25(-2.6)(2.2347 \times 10^{-4}) - \frac{50}{7}(-1.8)(2.7623 \times 10^{-7}) = -4.996365
+\end{align*}
+Así, el vector gradiente exacto en el origen es $\nabla U(0,0) = (-4.997200, \; -4.996365)$, cuya magnitud es $\|\nabla U(0,0)\| = 7.066518$.
+
+\subsection{Cálculo Manual de la Derivada Direccional e Iteraciones}
+Para el vector de prueba $\mathbf{v} = (3, 4)$, su norma euclidiana es $\|\mathbf{v}\| = \sqrt{3^2 + 4^2} = 5$, lo que produce el vector unitario $\mathbf{u} = \left(\frac{3}{5}, \frac{4}{5}\right) = (0.6, \; 0.8)$. La derivada direccional en $P_0$ resulta:
+\begin{equation}
+D_{\mathbf{u}}U(0,0) = (-4.997200)(0.6) + (-4.996365)(0.8) = -6.995412
+\end{equation}
+Este valor verifica la desigualdad $-7.066518 \leq -6.995412 \leq 7.066518$. Posteriormente, aplicando el algoritmo de descenso del gradiente con una tasa de aprendizaje $\alpha_1 = 0.10$, se calcularon las primeras dos posiciones del agente:
+\begin{align*}
+P_1 &= (0, \; 0) - 0.10(-4.997200, \; -4.996365) = (0.499720, \; 0.499637) \\
+\nabla U(P_1) &= (-4.448119, \; -4.427996) \\
+P_2 &= (0.499720, \; 0.499637) - 0.10(-4.448119, \; -4.427996) = (0.944532, \; 0.942436)
+\end{align*}
+Todos los coeficientes y signos fueron corroborados mediante el módulo simbólico \texttt{verificacion\_sympy.py}.
+
+\subsection{Arquitectura Modular en \textit{Python}}
+% TODO (Integrante 3): Redactar descripción de calculo_vectorial.py, graficas.py, main.py y manejo de excepciones (ValueError si ||v||=0).
+
+% =====================================================================
+% 4. RESULTADOS Y ANÁLISIS
+% =====================================================================
+\section{Resultados y Análisis}
+Con el propósito de evaluar la precisión del esquema numérico implementado, se compararon los valores exactos obtenidos analíticamente en $P_0 = (0,0)$ frente a las aproximaciones por diferencias finitas centradas al variar el tamaño de paso $h \in \{10^{-1}, 10^{-3}, 10^{-5}, 10^{-7}\}$, tal como se detalla en la Tabla 1.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparación entre valores analíticos exactos y aproximaciones numéricas por diferencias finitas centradas en $P_0 = (0,0)$ al variar el tamaño de paso $h$.}
+\label{tab:errores_h}
+\begin{tabular}{ccccc}
+\toprule
+\textbf{Paso $h$} & $\frac{\partial U}{\partial x}$ \textbf{Numérico} & \textbf{Error Rel. $x$ (\%)} & $\frac{\partial U}{\partial y}$ \textbf{Numérico} & \textbf{Error Rel. $y$ (\%)} \\
+\midrule
+$10^{-1}$ & $-4.99717589$ & $0.00048169\%$ & $-4.99629341$ & $0.00143531\%$ \\
+$10^{-3}$ & $-4.99719996$ & $0.00000005\%$ & $-4.99636511$ & $0.00000014\%$ \\
+$10^{-5}$ & $-4.99719996$ & $0.00000000\%$ & $-4.99636512$ & $0.00000000\%$ \\
+$10^{-7}$ & $-4.99720000$ & $0.00000084\%$ & $-4.99636513$ & $0.00000027\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% TODO (Integrante 3): Citar e insertar aquí las Figuras 1, 2 y 3 a 300 dpi (fig1_superficie_3d, fig2_contorno_2d, fig3_convergencia) con su interpretación geométrica.
+
+% =====================================================================
+% 5. CONCLUSIONES
+% =====================================================================
+\section{Conclusiones}
+% TODO (Integrante 3): Redactar conclusiones sobre el impacto del cálculo multivariable en la navegación autónoma.
+
+% =====================================================================
+% REFERENCIAS (ESTILO VANCOUVER ADAPTADO)
+% =====================================================================
+\section*{Referencias}
+\begin{enumerate}
+    \item[{[1]}] Siegwart R, Nourbakhsh IR, Scaramuzza D. \textit{Introduction to Autonomous Mobile Robots}. 2nd ed. Cambridge: MIT Press; 2011.
+    \item[{[2]}] Khatib O. Real-Time Obstacle Avoidance for Manipulators and Mobile Robots. \textit{The International Journal of Robotics Research}. 1986;5(1):90--98.
+    \item[{[3]}] Stewart J. \textit{Cálculo de varias variables: Trascendentes tempranas}. 8a ed. Ciudad de México: Cengage Learning; 2018.
+    \item[{[4]}] Chapra SC, Canale RP. \textit{Métodos numéricos para ingenieros}. 7a ed. Ciudad de México: McGraw-Hill; 2015.
+\end{enumerate}
+
+% =====================================================================
+% ACERCA DE LOS AUTORES (100 A 150 PALABRAS + FOTO B/N 300 DPI)
+% =====================================================================
+\section*{Acerca de los autores}
+
+\noindent
+\begin{minipage}[c]{0.22\textwidth}
+    \centering
+    % Descomentar cuando el Líder suba su foto B/N a latex/figuras/
+    % \includegraphics[width=2.8cm]{figuras/foto_integrante1.jpg}
+    \fbox{\parbox[c][3.2cm][c]{2.6cm}{\centering \scriptsize Foto B/N \\ 300 dpi \\ Int. 1}}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.75\textwidth}
+    \textbf{[Nombre Completo Integrante 1]} [Semblanza académica de 100 a 150 palabras redactada en tercera persona: lugar de nacimiento, estudiante de Ingeniería en Tecnologías de la Información e Innovación Digital en la Universidad Politécnica de Chiapas (UP Chiapas), intereses técnicos y rol desempeñado en el proyecto].
+\end{minipage}
+
+\vspace{0.5cm}
+
+\noindent
+\begin{minipage}[c]{0.22\textwidth}
+    \centering
+    \includegraphics[width=2.8cm]{figuras/foto_carlos.jpg}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.75\textwidth}
+    \textbf{Carlos Mario Muñoz Díaz} nació en Villaflores, Chiapas, México. Actualmente cursa el cuarto cuatrimestre de la carrera de Ingeniería en Tecnologías de la Información e Innovación Digital en la Universidad Politécnica de Chiapas (UP Chiapas). Durante su formación universitaria ha participado en el desarrollo de proyectos enfocados en programación estructurada, desarrollo web y modelado matemático aplicado a problemas de ingeniería. Sus principales intereses académicos y técnicos abarcan el desarrollo de \textit{software}, la simulación numérica, el análisis de algoritmos y la optimización computacional mediante herramientas científicas como \textit{Python}. En el presente proyecto colaboró en el planteamiento analítico del campo potencial artificial, la obtención exacta de derivadas parciales y la validación simbólica de los métodos numéricos.
+\end{minipage}
+
+\vspace{0.5cm}
+
+\noindent
+\begin{minipage}[c]{0.22\textwidth}
+    \centering
+    % Descomentar cuando el Integrante 3 suba su foto B/N a latex/figuras/
+    % \includegraphics[width=2.8cm]{figuras/foto_integrante3.jpg}
+    \fbox{\parbox[c][3.2cm][c]{2.6cm}{\centering \scriptsize Foto B/N \\ 300 dpi \\ Int. 3}}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.75\textwidth}
+    \textbf{[Nombre Completo Integrante 3]} [Semblanza académica de 100 a 150 palabras redactada en tercera persona: lugar de nacimiento, estudiante de Ingeniería en Tecnologías de la Información e Innovación Digital en la Universidad Politécnica de Chiapas (UP Chiapas), intereses técnicos y rol desempeñado en el proyecto].
+\end{minipage}
+
+\end{document}
