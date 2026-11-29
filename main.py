@@ -26,8 +26,8 @@ OBSTACULOS = [
 ]
 
 V_PRUEBA = (3.0, 4.0)                # Vector dirección de prueba (||v|| = 5.0 -> u = [0.6, 0.8])
-ALPHA = 0.08                         # Tasa de aprendizaje principal
-ALPHAS_COMPARACION = [0.05, 0.08, 0.45]  # Tasas para la gráfica de convergencia
+ALPHA = 0.10                         # Tasa de aprendizaje principal
+ALPHAS_COMPARACION = [0.05, 0.10, 0.45]  # Tasas para la gráfica de convergencia
 H_DEFAULT = 1e-5                     # Tamaño de paso para diferencias finitas centradas
 TOL = 1e-4                           # Tolerancia de paro para ||nabla U||
 MAX_ITER = 1000                      # Límite máximo de iteraciones
