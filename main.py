@@ -1,6 +1,6 @@
 """
 Script Principal: main.py
-Caso de Estudio — Opción B: Navegación Autónoma mediante Campos Potenciales (Robótica)
+Caso de Estudio — Navegación Autónoma mediante Campos Potenciales (Robótica)
 Proyecto Final de Cálculo Vectorial — UP Chiapas
 """
 
@@ -14,7 +14,7 @@ from calculo_vectorial import (
 )
 
 # ==============================================================================
-# PARÁMETROS CONFIGURABLES (MODIFICAR AQUÍ DURANTE LA DEFENSA EN VIVO)
+# PARÁMETROS CONFIGURABLES
 # ==============================================================================
 P0 = (0.0, 0.0)                      # Punto inicial del agente autónomo
 META = (5.0, 5.0)                    # Mínimo global (destino)
